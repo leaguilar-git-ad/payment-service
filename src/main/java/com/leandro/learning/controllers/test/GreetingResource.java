@@ -1,4 +1,4 @@
-package com.leandro.learning;
+package com.leandro.learning.controllers.test;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -11,6 +11,6 @@ public class GreetingResource {
     @GET
     @Produces(MediaType.TEXT_PLAIN)
     public String hello() {
-        return "Hello from Quarkus REST";
+        return "Hello from Quarkus TEST sdifhisohfioerer";
     }
 }
