@@ -1,0 +1,793 @@
+﻿
+================================================================================
+FILE: src\main\java\com\leandro\learning\common\Utils.java
+================================================================================
+
+package com.leandro.learning.common;
+
+public class Utils {
+	
+	public static String getNameMethod() {
+		return new Exception().getStackTrace()[1].getMethodName();
+	}
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\controllers\PaymentsController.java
+================================================================================
+
+package com.leandro.learning.controllers;
+
+import java.util.List;
+
+import com.leandro.learning.entities.bd.PaymentResponse;
+import com.leandro.learning.entities.bd.createpayment.CreatePaymentRequest;
+import com.leandro.learning.entities.bd.createpayment.CreatePaymentResponse;
+import com.leandro.learning.entities.bd.getpayment.GetPaymentResponse;
+import com.leandro.learning.models.orchestrators.ManagePaymentOrchestrator;
+
+import jakarta.inject.Inject;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+
+@Path("/api/v1/payments")
+public class PaymentsController {
+
+	@Inject
+	ManagePaymentOrchestrator instanceManagePaymentOrchestrator;
+
+	@POST
+	public CreatePaymentResponse createPayment(CreatePaymentRequest createPaymentRequest) {
+		return instanceManagePaymentOrchestrator.create(createPaymentRequest);
+	}
+
+	@GET
+	@Path("/{id}")
+	public GetPaymentResponse getPaymentById(@PathParam("id") Long id) {
+		return instanceManagePaymentOrchestrator.getPaymentById(id);
+	}
+	
+	@POST
+	@Path("/{id}/confirm")
+	public PaymentResponse confirmPayment(@PathParam("id") Long id) {
+		return instanceManagePaymentOrchestrator.confirm(id);
+	}
+  
+	@POST
+	@Path("/{id}/apply")
+	public PaymentResponse apply(@PathParam("id") Long id,
+			@HeaderParam("X-Will-Apply-Payment") @DefaultValue("true") boolean willApplyPayment) {
+
+		return instanceManagePaymentOrchestrator.apply(id, willApplyPayment);
+	}
+
+	@GET
+	public List<PaymentResponse> getPayments() {
+		return instanceManagePaymentOrchestrator.getPayments();
+	}
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\controllers\test\GreetingResource.java
+================================================================================
+
+package com.leandro.learning.controllers.test;
+
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+@Path("/hello")
+public class GreetingResource {
+
+    @GET
+    @Produces(MediaType.TEXT_PLAIN)
+    public String hello() {
+        return "Hello from Quarkus jjj";
+    }
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\createpayment\CreatePaymentRequest.java
+================================================================================
+
+package com.leandro.learning.entities.bd.createpayment;
+
+public record CreatePaymentRequest(String externalReference, String accountNumber, Integer amount, String currency, String paymentMethod) {
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\createpayment\CreatePaymentResponse.java
+================================================================================
+
+package com.leandro.learning.entities.bd.createpayment;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record CreatePaymentResponse(@JsonProperty("id_transaction") Long idTransaction,
+		@JsonProperty("external_reference") String externalReference,
+		@JsonProperty("account_number") String accountNumber, BigDecimal amount, String currency,
+		@JsonProperty("payment_method") String paymentMethod, String status,
+		@JsonProperty("created_at") OffsetDateTime createdAt, @JsonProperty("updated_at") OffsetDateTime updatedAt) {
+}
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\getpayment\GetPaymentRequest.java
+================================================================================
+
+package com.leandro.learning.entities.bd.getpayment;
+
+public record GetPaymentRequest(Long idTransaction) {
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\getpayment\GetPaymentResponse.java
+================================================================================
+
+package com.leandro.learning.entities.bd.getpayment;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record GetPaymentResponse(@JsonProperty("id_transaction") Long idTransaction,
+		@JsonProperty("external_reference") String externalReference,
+		@JsonProperty("account_number") String accountNumber, BigDecimal amount, String currency,
+		@JsonProperty("payment_method") String paymentMethod, String status,
+		@JsonProperty("created_at") OffsetDateTime createdAt, @JsonProperty("updated_at") OffsetDateTime updatedAt) {
+}
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\PaymentResponse.java
+================================================================================
+
+package com.leandro.learning.entities.bd;
+
+public record PaymentResponse(String id, String paymentDate) {
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\updatepayment\TransactionDetails.java
+================================================================================
+
+package com.leandro.learning.entities.bd.updatepayment;
+
+public record TransactionDetails(String bankStatus) {
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\updatepayment\UpdatePaymentRequest.java
+================================================================================
+
+package com.leandro.learning.entities.bd.updatepayment;
+
+import java.util.List;
+
+public record UpdatePaymentRequest(Long idTransaction, String status, List<TransactionDetails> detail) {
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\entities\bd\updatepayment\UpdatePaymentResponse.java
+================================================================================
+
+package com.leandro.learning.entities.bd.updatepayment;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record UpdatePaymentResponse(@JsonProperty("id_transaction") Long idTransaction,
+		@JsonProperty("external_reference") String externalReference,
+		@JsonProperty("account_number") String accountNumber, BigDecimal amount, String currency,
+		@JsonProperty("payment_method") String paymentMethod, String status,
+		@JsonProperty("created_at") OffsetDateTime createdAt, @JsonProperty("updated_at") OffsetDateTime updatedAt) {
+}
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\models\db\createpayment\FCreatePayment.java
+================================================================================
+
+package com.leandro.learning.models.db.createpayment;
+
+import com.leandro.learning.common.Utils;
+import com.leandro.learning.entities.bd.createpayment.CreatePaymentRequest;
+import com.leandro.learning.entities.bd.createpayment.CreatePaymentResponse;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.sql.DataSource;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
+
+@ApplicationScoped
+public class FCreatePayment {
+
+	private static final Logger logger = Logger.getLogger(FCreatePayment.class);
+
+	private final DataSource dataSource;
+	private final ObjectMapper objectMapper;
+	private final String functionSql;
+
+	@Inject
+	public FCreatePayment(@ConfigProperty(name = "payment.db.function.create") String functionSql,
+			DataSource dataSource, ObjectMapper objectMapper) {
+		this.functionSql = functionSql;
+		this.dataSource = dataSource;
+		this.objectMapper = objectMapper;
+	}
+
+	public CreatePaymentResponse createPayment(CreatePaymentRequest createPaymentRequest) {
+		logger.debugf("Method: %s", Utils.getNameMethod());
+
+		try {
+			String jsonPayload = objectMapper.writeValueAsString(createPaymentRequest);
+			logger.debugf("Request a enviar: %s", jsonPayload);
+
+			try (Connection conn = dataSource.getConnection();
+					PreparedStatement ps = conn.prepareStatement(functionSql)) {
+
+				ps.setString(1, jsonPayload);
+
+				try (ResultSet rs = ps.executeQuery()) {
+					if (!rs.next()) {
+						return null;
+					}
+
+					String responseJson = rs.getString(1);
+					logger.debugf("Respuesta de f_create_transaction: %s", responseJson);
+
+					if (responseJson == null || responseJson.isBlank()) {
+						return null;
+					}
+
+					return objectMapper.readValue(responseJson, CreatePaymentResponse.class);
+				}
+			}
+		} catch (Exception e) {
+			logger.errorf(e, "Error ejecutando payment.f_create_transaction");
+			throw new RuntimeException("Error ejecutando f_create_transaction en BD", e);
+		}
+	}
+}
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\models\db\getpayment\FGetPayment.java
+================================================================================
+
+package com.leandro.learning.models.db.getpayment;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
+import javax.sql.DataSource;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
+
+import com.leandro.learning.common.Utils;
+import com.leandro.learning.entities.bd.getpayment.GetPaymentRequest;
+import com.leandro.learning.entities.bd.getpayment.GetPaymentResponse;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import tools.jackson.databind.ObjectMapper;
+
+@ApplicationScoped
+public class FGetPayment {
+
+	private static final Logger logger = Logger.getLogger(FGetPayment.class);
+
+	private final DataSource dataSource;
+	private final ObjectMapper objectMapper;
+	private final String functionSql;
+
+	@Inject
+	public FGetPayment(@ConfigProperty(name = "payment.db.function.get") String functionSql, DataSource dataSource,
+			ObjectMapper objectMapper) {
+		this.functionSql = functionSql;
+		this.dataSource = dataSource;
+		this.objectMapper = objectMapper;
+	}
+
+	public GetPaymentResponse getTransaction(GetPaymentRequest getPaymentRequest) {
+		logger.debugf("Method: {}", Utils.getNameMethod());
+
+		try {
+			String jsonPayload = objectMapper.writeValueAsString(getPaymentRequest);
+			logger.debugf("Request a enviar: %s", jsonPayload);
+
+			try (Connection conn = dataSource.getConnection();
+					PreparedStatement ps = conn.prepareStatement(functionSql)) {
+
+				ps.setString(1, jsonPayload);
+
+				try (ResultSet rs = ps.executeQuery()) {
+					if (!rs.next()) {
+						return null;
+					}
+
+					String responseJson = rs.getString(1);
+					logger.debugf("Respuesta de f_get_transaction: %s", responseJson);
+
+					if (responseJson == null || responseJson.isBlank()) {
+						return null;
+					}
+
+					return objectMapper.readValue(responseJson, GetPaymentResponse.class);
+				}
+			}
+		} catch (Exception e) {
+			logger.errorf(e, "Error ejecutando payment.f_get_transaction");
+			throw new RuntimeException("Error ejecutando f_get_transaction en BD", e);
+		}
+
+	}
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\models\db\updatepayment\FUpdatePayment.java
+================================================================================
+
+package com.leandro.learning.models.db.updatepayment;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
+import javax.sql.DataSource;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
+
+import com.leandro.learning.common.Utils;
+import com.leandro.learning.entities.bd.updatepayment.UpdatePaymentRequest;
+import com.leandro.learning.entities.bd.updatepayment.UpdatePaymentResponse;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import tools.jackson.databind.ObjectMapper;
+
+@ApplicationScoped
+public class FUpdatePayment {
+
+	private static final Logger logger = Logger.getLogger(FUpdatePayment.class);
+
+	private final DataSource dataSource;
+	private final ObjectMapper objectMapper;
+
+	private final String functionSql;
+
+	public FUpdatePayment(@ConfigProperty(name = "payment.db.function.update") String functionSql,
+			DataSource dataSource, ObjectMapper objectMapper) {
+		this.functionSql = functionSql;
+		this.dataSource = dataSource;
+		this.objectMapper = objectMapper;
+
+	}
+
+	public UpdatePaymentResponse updatePayment(UpdatePaymentRequest updatePaymentRequest) {
+		logger.debugf("Method: {}", Utils.getNameMethod());
+		try {
+			String jsonPayload = objectMapper.writeValueAsString(updatePaymentRequest);
+			logger.debugf("Request a enviar: %s", jsonPayload);
+
+			try (Connection conn = dataSource.getConnection();
+					PreparedStatement ps = conn.prepareStatement(functionSql)) {
+
+				ps.setString(1, jsonPayload);
+
+				try (ResultSet rs = ps.executeQuery()) {
+					if (!rs.next()) {
+						return null;
+					}
+
+					String responseJson = rs.getString(1);
+					logger.debugf("Respuesta de f_create_transaction: %s", responseJson);
+
+					if (responseJson == null || responseJson.isBlank()) {
+						return null;
+					}
+
+					return objectMapper.readValue(responseJson, UpdatePaymentResponse.class);
+				}
+			}
+		} catch (Exception e) {
+			logger.errorf(e, "Error ejecutando payment.f_create_transaction");
+			throw new RuntimeException("Error ejecutando f_create_transaction en BD", e);
+		}
+	}
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\models\orchestrators\ManagePaymentOrchestrator.java
+================================================================================
+
+package com.leandro.learning.models.orchestrators;
+
+import java.util.List;
+
+import com.leandro.learning.entities.bd.PaymentResponse;
+import com.leandro.learning.entities.bd.createpayment.CreatePaymentRequest;
+import com.leandro.learning.entities.bd.createpayment.CreatePaymentResponse;
+import com.leandro.learning.entities.bd.getpayment.GetPaymentRequest;
+import com.leandro.learning.entities.bd.getpayment.GetPaymentResponse;
+import com.leandro.learning.models.db.createpayment.FCreatePayment;
+import com.leandro.learning.models.db.getpayment.FGetPayment;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class ManagePaymentOrchestrator {
+	
+	@Inject
+	FCreatePayment instanceFCreatePayment;
+	
+	@Inject
+	FGetPayment instanceFGetPayment;
+
+	public PaymentResponse apply(Long id, boolean willApplyPayment) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	public PaymentResponse confirm(Long id) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	public CreatePaymentResponse create(CreatePaymentRequest createPaymentRequest) {
+		
+		return instanceFCreatePayment.createPayment(createPaymentRequest);
+	}
+
+	public GetPaymentResponse getPaymentById(Long id) {
+		
+		GetPaymentRequest getPaymentRequest = new GetPaymentRequest(id); 
+		
+		return instanceFGetPayment.getTransaction(getPaymentRequest); 
+	}
+
+	public List<PaymentResponse> getPayments() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\MyEntity.java
+================================================================================
+
+package com.leandro.learning;
+
+import io.quarkus.hibernate.orm.panache.PanacheEntity;
+import jakarta.persistence.Entity;
+
+
+/**
+ * Example JPA entity defined as a Panache Entity.
+ * An ID field of Long type is provided, if you want to define your own ID field extends <code>PanacheEntityBase</code> instead.
+ *
+ * This uses the active record pattern, you can also use the repository pattern instead:
+ * {@see https://quarkus.io/guides/hibernate-orm-panache#solution-2-using-the-repository-pattern}.
+ *
+ * Usage:
+ *
+ * {@code
+ *     public void doSomething() {
+ *         MyEntity entity1 = new MyEntity();
+ *         entity1.field = "field-1";
+ *         entity1.persist();
+ *
+ *         List<MyEntity> entities = MyEntity.listAll();
+ *     }
+ * }
+ */
+@Entity
+public class MyEntity extends PanacheEntity {
+    public String field;
+}
+
+
+================================================================================
+FILE: src\main\java\com\leandro\learning\MyLivenessCheck.java
+================================================================================
+
+package com.leandro.learning;
+
+import org.eclipse.microprofile.health.HealthCheck;
+import org.eclipse.microprofile.health.HealthCheckResponse;
+import org.eclipse.microprofile.health.Liveness;
+
+@Liveness
+public class MyLivenessCheck implements HealthCheck {
+
+    @Override
+    public HealthCheckResponse call() {
+        return HealthCheckResponse.up("alive");
+    }
+
+}
+
+================================================================================
+FILE: src\main\resources\application.properties
+================================================================================
+
+quarkus.hibernate-orm.active=false
+quarkus.devservices.enabled=false
+
+quarkus.application.name=payment-service
+
+quarkus.http.port=8080
+
+# Datasource
+quarkus.datasource.db-kind=postgresql
+
+quarkus.datasource.username=${DB_USERNAME:payment_user}
+quarkus.datasource.password=${DB_PASSWORD:payment_local_2026}
+
+quarkus.datasource.jdbc.url=${DB_URL:jdbc:postgresql://localhost:5433/payment_db}
+
+# Connection pool
+quarkus.datasource.jdbc.min-size=2
+quarkus.datasource.jdbc.max-size=10
+quarkus.datasource.jdbc.acquisition-timeout=5S
+
+# Docker administrado manualmente
+quarkus.datasource.devservices.enabled=false
+
+# Firmas de funciones
+payment.db.function.create=SELECT payment.f_create_transaction(CAST(? AS JSONB))
+payment.db.function.get=SELECT payment.f_get_transaction(CAST(? AS JSONB))
+payment.db.function.update=SELECT payment.f_update_transaction(CAST(? AS JSONB))
+
+================================================================================
+FILE: src\test\java\com\leandro\learning\GreetingResourceIT.java
+================================================================================
+
+package com.leandro.learning;
+
+import io.quarkus.test.junit.QuarkusIntegrationTest;
+
+@QuarkusIntegrationTest
+class GreetingResourceIT extends GreetingResourceTest {
+    // Execute the same tests but in packaged mode.
+}
+
+
+================================================================================
+FILE: src\test\java\com\leandro\learning\GreetingResourceTest.java
+================================================================================
+
+package com.leandro.learning;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Test;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.is;
+
+@QuarkusTest
+class GreetingResourceTest {
+    @Test
+    void testHelloEndpoint() {
+        given()
+          .when().get("/hello")
+          .then()
+             .statusCode(200)
+             .body(is("Hello from Quarkus REST"));
+    }
+
+}
+
+================================================================================
+FILE: pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>com.leandro.learning</groupId>
+	<artifactId>payment-service</artifactId>
+	<version>1.0.0</version>
+	<packaging>quarkus</packaging>
+
+	<properties>
+		<compiler-plugin.version>3.16.0</compiler-plugin.version>
+		<maven.compiler.release>21</maven.compiler.release>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+		<quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
+		<quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
+		<quarkus.platform.version>4.0.1</quarkus.platform.version>
+		<skipITs>true</skipITs>
+		<surefire-plugin.version>3.5.6</surefire-plugin.version>
+	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>${quarkus.platform.group-id}</groupId>
+				<artifactId>${quarkus.platform.artifact-id}</artifactId>
+				<version>${quarkus.platform.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<dependencies>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-hibernate-validator</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-smallrye-openapi</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-rest-jackson</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-hibernate-orm-panache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-smallrye-health</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-jdbc-postgresql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-arc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-hibernate-orm</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-rest</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-junit</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.rest-assured</groupId>
+			<artifactId>rest-assured</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-agroal</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-jdbc-postgresql</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-rest-jackson</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-hibernate-validator</artifactId>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>${quarkus.platform.group-id}</groupId>
+				<artifactId>quarkus-maven-plugin</artifactId>
+				<version>${quarkus.platform.version}</version>
+				<extensions>true</extensions>
+			</plugin>
+			<plugin>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>${compiler-plugin.version}</version>
+				<configuration>
+					<parameters>true</parameters>
+				</configuration>
+			</plugin>
+			<plugin>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>${surefire-plugin.version}</version>
+				<configuration>
+					<argLine>@{argLine}</argLine>
+					<systemPropertyVariables>
+						<java.util.logging.manager>
+							org.jboss.logmanager.LogManager</java.util.logging.manager>
+						<maven.home>${maven.home}</maven.home>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+			<plugin>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<version>${surefire-plugin.version}</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<argLine>@{argLine}</argLine>
+					<systemPropertyVariables>
+						<native.image.path>
+							${project.build.directory}/${project.build.finalName}-runner</native.image.path>
+						<java.util.logging.manager>
+							org.jboss.logmanager.LogManager</java.util.logging.manager>
+						<maven.home>${maven.home}</maven.home>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+	<profiles>
+		<profile>
+			<id>native</id>
+			<activation>
+				<property>
+					<name>native</name>
+				</property>
+			</activation>
+			<properties>
+				<quarkus.package.jar.enabled>false</quarkus.package.jar.enabled>
+				<skipITs>false</skipITs>
+				<quarkus.native.enabled>true</quarkus.native.enabled>
+			</properties>
+		</profile>
+	</profiles>
+</project>
+
